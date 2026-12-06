@@ -144,7 +144,8 @@ if __name__ == "__main__":
         f"List of regions in {snakemake.input.regions} is empty, please "
         "disable the corresponding renewable technology"
     )
-    union = regions.to_crs(excluder.crs).union_all()
+    # Reprojected region borders can cross themselves, which the union refuses.
+    union = regions.to_crs(excluder.crs).make_valid().union_all()
 
     logger.info(f"Calculate the fine eligibility raster for {technology}...")
     eligible, transform = excluder.compute_shape_availability(
