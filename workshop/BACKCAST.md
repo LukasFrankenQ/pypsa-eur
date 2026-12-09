@@ -223,6 +223,24 @@ price is zero, the solver is free in which plant it curtails.
 - Hourly steps. The day-ahead market moved to 15-minute products on
   1 October 2025; the observed price is averaged to hours.
 
+## Setting up outside a workspace
+
+Check out this branch, unpack the prebuilt archive you got from the organisers
+in the repository root, install the environment, and tell Snakemake once that
+the unpacked files are current (a fresh checkout otherwise looks newer than
+they are, and the first run would redo the baseline):
+
+```bash
+tar --zstd -xf europe-de-backcast-2025-prebuilt-2026-12-09.tar.zst
+pixi install
+pixi run snakemake backcast_all --touch -c1 \
+  --configfile config/config.backcast.yaml \
+  --allowed-rules process_cost_data compose_network adjust_fleet solve_week backcast_metrics backcast_all
+```
+
+The solver COPT needs the licence file `client.ini` from the organisers in
+`~/copt`.
+
 ## Rebuilding the inputs
 
 Not needed for the task. The full build from the raw data takes about 15
