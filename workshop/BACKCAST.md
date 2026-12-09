@@ -1,0 +1,237 @@
+<!--
+SPDX-FileCopyrightText: Contributors to PyPSA-Eur <https://github.com/pypsa/pypsa-eur>
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Workshop baseline: backcast of Germany, 2025
+
+This branch holds the baseline every group starts from: the power system of
+2025 with Germany at 100 nodes and its nine land neighbours (DK, NL, BE, LU,
+FR, CH, AT, CZ, PL) at 1 to 4 nodes each. Weather and demand are those of
+2025, the fleet and the grid are fixed, nothing is built. The settings are in
+[`config/config.backcast.yaml`](../config/config.backcast.yaml) (run name
+`de-backcast-2025`); everything not set there keeps its value in
+`config/config.default.yaml`.
+
+Your task is to make the model reproduce two things that were observed in
+Germany in 2025:
+
+1. the **day-ahead price** of the German-Luxembourgish bidding zone, per hour;
+2. the **curtailment of wind and solar ordered by transmission system
+   operators** because of grid congestion.
+
+You tune on two training weeks, 6 to 12 January and 23 to 29 June 2025. At the
+end, your code is run on a third week that you have not seen.
+
+The baseline is PyPSA-Eur with its default assumptions and scores poorly, on
+purpose. Finding out why is the work.
+
+## In your workspace
+
+Everything is ready in `~/pypsa-eur`: the environment, the clustered network,
+wind, solar and hydro profiles of 2025, demand, power plants, the composed
+network of the whole year and the solved baseline of both training weeks.
+Open one right away:
+
+```python
+import pypsa
+n = pypsa.Network("results/de-backcast-2025/backcast/weeks/2025-01-06/solved_grid.nc")
+```
+
+A copy of the baseline scores and plots stays in
+[`workshop/backcast-baseline/`](backcast-baseline/), so you can always compare
+with where you started.
+
+## How a week is solved and scored
+
+Three rules in [`rules/backcast.smk`](../rules/backcast.smk) follow the
+standard workflow:
+
+| Rule | What it does | Output |
+|---|---|---|
+| `adjust_fleet` | scales the installed capacities to the 2025 fleet (`backcast: capacity_targets`) | `resources/de-backcast-2025/networks/backcast_2025.nc`, `fleet_comparison.csv` |
+| `solve_week` | cuts one week plus two lead-in days out of the year, applies your `calibrate()` and solves the dispatch, once per variant | `results/de-backcast-2025/backcast/weeks/<monday>/solved_{grid,market}.nc` |
+| `backcast_metrics` | compares both solves with the observed series | `predictions.csv`, `metrics.csv`, `comparison.png` in the same folder |
+
+Each week is solved twice:
+
+- **`market`**: Germany and Luxembourg are one price zone. All lines inside
+  the zone are replaced by links without a limit, as the day-ahead market
+  assumes. Lines to and between the neighbours keep their limits.
+- **`grid`**: the same network with every line limit.
+
+The two modelled quantities:
+
+- **Price** = marginal price of the German zone in the `market` run.
+- **Curtailment** = wind and solar energy in Germany that is available but not
+  used in the `grid` run, minus the same in the `market` run, per hour and not
+  below zero. The subtraction removes surplus the market sheds by itself, so
+  what remains is caused by the grid.
+
+The scores (in `metrics.csv`, lower is better):
+
+| Score | Meaning |
+|---|---|
+| `price_mae` | mean absolute error of the hourly price, EUR/MWh |
+| `curtailment_daily_mae_gwh` | mean absolute error of daily curtailed energy, GWh per day |
+
+Curtailment is scored per day because the observed hourly values are made by
+spreading each curtailment order evenly over its duration. The other columns
+(bias, correlation, weekly totals, negative-price hours, load shedding) help
+to see what is wrong. The lead-in days are not scored.
+
+### Where the observed data comes from
+
+`data/backcast/observed/<monday>.csv`, hourly, UTC:
+
+- `price_eur_mwh`: day-ahead price DE-LU (Bundesnetzagentur | SMARD.de via
+  Energy-Charts, CC BY 4.0).
+- `curtailment_mw`: redispatch measures published by the four transmission
+  system operators on netztransparenz.de, rows with renewable plants and
+  direction "reduce feed-in". It covers what transmission operators ordered.
+  Curtailment ordered by distribution grid operators for their own grids
+  (about a third of all curtailment in 2025) is not in it, and the model has
+  no distribution grid either.
+
+These files are for scoring. Do not use them as model input.
+
+## Running the model
+
+```bash
+pixi run snakemake backcast_all -c4 \
+  --configfile config/config.backcast.yaml \
+  --allowed-rules adjust_fleet solve_week backcast_metrics backcast_all
+```
+
+Put the target first: `--configfile` and `--allowed-rules` take several values
+and would swallow it. `--allowed-rules` keeps Snakemake from rebuilding the
+prebuilt inputs. The result is
+`results/de-backcast-2025/backcast/metrics_summary.csv` and one
+`comparison.png` per week.
+
+One round (both weeks, both variants, scoring) takes under 2 minutes on 4
+CPUs and stays near 2 GB of memory, well below the 8 GB limit of a workspace.
+A single solve takes about 25 seconds.
+
+To solve another week of 2025, ask for it by its Monday:
+
+```bash
+pixi run snakemake results/de-backcast-2025/backcast/weeks/2025-03-10/predictions.csv -c4 \
+  --configfile config/config.backcast.yaml \
+  --allowed-rules adjust_fleet solve_week backcast_metrics
+```
+
+Without an observed file, the predictions are written and the scores stay
+empty.
+
+## Where to make your changes
+
+**1. `workshop/calibration.py`, the fast way.** Its function
+`calibrate(n, variant, config)` gets the network of one week right before it
+is solved. Change `n` in place: costs, capacities, availabilities, line
+limits, new components. Snakemake reruns the solves when the file changes.
+This file is what is run on the test week, so write changes that hold for any
+week of 2025.
+
+**2. The capacity targets** in `backcast: capacity_targets` of the config (or
+your own config file listed after it). Reruns `adjust_fleet` and the solves.
+
+**3. The workflow itself**, for changes that happen before the network is
+composed (fuel prices in the cost data, how plants or renewables are placed,
+line ratings, the number of nodes). Add the rules you need to
+`--allowed-rules`, for example `process_cost_data compose_network`; composing
+the year takes about a minute. Changes to clustering or to the weather
+profiles rebuild more and take about 15 minutes.
+
+Constraints of your own on the optimisation problem go into
+`data/custom_extra_functionality.py`.
+
+## What the baseline assumes
+
+Only what a backcast of 2025 cannot run without was changed from the PyPSA-Eur
+defaults:
+
+- 2025 weather (`europe-2025-sarah3-era5` from the PyPSA-Eur cutout archive)
+  and 2025 demand (ENTSO-E).
+- Existing fleet and grid only (`existing_capacities: freeze_first_horizon`),
+  planned grid projects switched off.
+- A CO2 price of 74 EUR/t instead of an annual cap.
+- Load shedding at 4000 EUR/MWh so that every hour solves.
+- Installed capacities scaled to statistics of 2025, see below.
+- Availability of nuclear plants in 2025 copied from 2024
+  (`data/nuclear_p_max_pu.csv`); the table had no 2025 column.
+
+Everything else is the default, for example: fuel prices from the cost
+database for 2025 (gas 42.9, hard coal 7.8, lignite 7.9 EUR/MWh thermal),
+lines usable up to 70 % of their rating, wind and solar at a marginal cost
+near zero, thermal plants always available and without start-up costs or
+must-run, no batteries, storage levels cyclic over the nine solved days.
+
+### The fleet
+
+PyPSA-Eur builds the existing fleet from a plant database and, for wind and
+solar, from statistics up to 2024. Against the mean of the installed capacity
+at the end of 2024 and 2025 (Energy-Charts,
+`data/backcast/fleet_2025_reference.csv`), Germany came out like this, in GW:
+
+| | Solar | Onshore wind | Offshore wind | Lignite | Hard coal | Gas | Oil | Biomass | Hydro | Pumped storage |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Model as built | 89.7 | 63.6 | 9.2 | 19.5 | 20.4 | 36.9 | 5.7 | 8.0 | 4.4 | 7.4 |
+| Reference 2025 | 109.5 | 65.9 | 9.5 | 15.0 | 15.3 | 35.5 | 3.6 | 9.0 | 5.4 | 9.9 |
+| Baseline | 109.5 | 65.9 | 9.5 | 15.0 | 15.3 | 35.5 | 3.6 | 9.0 | 4.4 | 7.4 |
+
+The baseline scales every unit of a group in a country by the same factor, so
+the model's spatial distribution is kept. Hydro and pumped storage are left as
+built: their energy is calibrated to statistics separately, and the reference
+also counts plants abroad that feed into the German grid. Solar is
+module capacity in both rows.
+
+For the neighbours only large gaps were closed (more than 15 % and 1 GW):
+solar, gas and oil in France, solar and gas in the Netherlands, hard coal and
+lignite in Poland, gas and nuclear in Belgium, lignite in Czechia. The full
+table is `results/de-backcast-2025/backcast/fleet_comparison.csv`.
+
+## Baseline scores
+
+| Week | Price, model mean | Price, observed mean | `price_mae` | Curtailment, model | Curtailment, observed | `curtailment_daily_mae_gwh` |
+|---|---|---|---|---|---|---|
+| 6 to 12 Jan | 93.6 | 90.6 | 22.2 | 237 GWh | 322 GWh | 20.4 |
+| 23 to 29 Jun | 59.3 | 63.6 | 18.7 | 736 GWh | 230 GWh | 72.5 |
+
+What the plots in `workshop/backcast-baseline/` show:
+
+- The model price is too flat. Observed evening peaks of 120 to 250 EUR/MWh
+  are missed, and the model never goes below zero while the June week had 32
+  hours with negative prices.
+- In January the model price is far too high during the windy first day.
+- In June the model curtails three times too much, in tall midday peaks of up
+  to 23 GW that follow the sun. The observed curtailment is flatter and
+  follows the wind.
+
+Curtailment totals can move by about 0.1 % between identical runs: when the
+price is zero, the solver is free in which plant it curtails.
+
+## Known limits of the set-up
+
+- The model ends at the nine neighbours. There is no exchange with Norway,
+  Sweden, Great Britain, Italy, Spain or others. In the January week western
+  Denmark sheds 0.6 GWh of load for this reason.
+- Capacities are annual means. German solar grew by 17 GW during 2025.
+- One week is solved on its own, so water reservoirs cannot shift energy
+  between seasons.
+- Hourly steps. The day-ahead market moved to 15-minute products on
+  1 October 2025; the observed price is averaged to hours.
+
+## Rebuilding the inputs
+
+Not needed for the task. The full build from the raw data takes about 15
+minutes (it ran here inside a 12 GB memory limit) and needs the 2025 cutout (7 GB) in
+`data/cutout/archive/v1.0/`:
+
+```bash
+pixi run snakemake backcast_all -c4 --configfile config/config.backcast.yaml
+```
+
+The free solver HiGHS works too (`solving: solver: {name: highs, options:
+highs-backcast}`), at about 3 minutes per solve.

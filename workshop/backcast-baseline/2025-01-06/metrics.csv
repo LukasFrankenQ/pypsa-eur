@@ -1,0 +1,2 @@
+week,price_model_mean,curtailment_model_gwh,curtailment_grid_run_gwh,curtailment_market_run_gwh,negative_price_hours_model,load_shedding_grid_mwh,load_shedding_market_mwh,price_mae,price_bias,price_correlation,price_observed_mean,negative_price_hours_observed,curtailment_daily_mae_gwh,curtailment_observed_gwh,curtailment_daily_correlation
+2025-01-06,93.591,237.278,237.278,0.0,0,604.791,604.791,22.236,3.034,0.832,90.557,0,20.444,321.913,0.81

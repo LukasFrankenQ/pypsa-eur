@@ -25,6 +25,7 @@ gurobi.log
 /logs
 /notebooks
 /data/*
+!/data/backcast/
 /cutouts
 /tmp
 doc/_build

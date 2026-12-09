@@ -326,7 +326,8 @@ def distribute_n_clusters_to_countries(
         )
         solver_name = "scip"
     m.solve(solver_name=solver_name)
-    return m.solution["n"].to_series().astype(int)
+    # round first: solvers return integers only up to a tolerance (2.9999...)
+    return m.solution["n"].to_series().round().astype(int)
 
 
 def busmap_for_n_clusters(

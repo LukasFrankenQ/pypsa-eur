@@ -6,22 +6,29 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Instructions for AI agents
 
-This checkout is the `workshop-baseline` branch of PyPSA-Eur, set up for the
-PyPSA x AI workshop. The person you work for is one of four people in a group
-that builds one study together.
+This checkout is the `workshop-2-backcast` branch of PyPSA-Eur, set up for the
+second PyPSA x AI workshop. The person you work for is one of two people in a
+group. Their task: calibrate a model of the German power system of 2025 so
+that it reproduces two observed quantities, the day-ahead price and the wind
+and solar curtailment ordered by transmission system operators.
 
-Before you act on a request:
+Before you run or change the model, read `workshop/BACKCAST.md`: what is
+prebuilt, how to run and score a week, what the scores mean, and the memory
+limit of the workspace.
 
-1. Read `workshop/README.md`: the study, the four roles and how the group works
-   together.
-2. Find out which role the person has. Ask if you do not know. Then read that
-   role's file in `workshop/roles/`.
-3. Before you run or change the model, read `workshop/BASELINE.md`: how to run
-   it, what it assumes, and the memory limit of the workspace.
+How the task is judged:
 
-Every figure you make, in any role, uses the workshop plot style, so the
-group's figures fit together: before you write plotting code, read
-`.claude/skills/plot-style/SKILL.md` (code in `workshop/plotstyle/`).
+- Groups tune on two training weeks. A third week is held back and scored at
+  the end with the group's code. A change should therefore have a reason that
+  holds for any week of 2025, not only for the two weeks at hand.
+- The observed series in `data/backcast/observed/` are for scoring. They must
+  not become an input of the model.
+- The two scored quantities stay defined as in
+  `scripts/backcast/compute_metrics.py`.
 
-The role file sets guardrails for a sensible contribution; stay within them.
-Other people and their agents change the same workflow.
+Every figure you make uses the workshop plot style: before you write plotting
+code, read `.claude/skills/plot-style/SKILL.md` (code in `workshop/plotstyle/`).
+
+The files of last week's workshop (`workshop/README.md`, `workshop/BASELINE.md`,
+`workshop/roles/`, `config/config.workshop.yaml`) describe another task and do
+not apply here.

@@ -1,0 +1,121 @@
+# SPDX-FileCopyrightText: Contributors to PyPSA-Eur <https://github.com/pypsa/pypsa-eur>
+#
+# SPDX-License-Identifier: CC0-1.0
+
+# Workshop baseline: a backcast of 2025. Germany at about 100 nodes, its nine
+# land neighbours at 1 to 4 nodes each, power sector only, 2025 weather and
+# load, today's fleet and grid, no investment. Built once for the whole year at
+# hourly resolution; single weeks are cut out and solved by rules/backcast.smk.
+# Everything not set here keeps the value in config.default.yaml.
+#
+#   pixi run snakemake backcast_all -c4 --configfile config/config.backcast.yaml
+#
+# What the baseline is and how to work with it: workshop/BACKCAST.md
+
+run:
+  name: de-backcast-2025
+
+custom_rules:
+- rules/backcast.smk
+
+countries: [DE, DK, NL, BE, LU, FR, CH, AT, CZ, PL]
+
+snapshots:
+  start: "2025-01-01"
+  end: "2026-01-01"
+  inclusive: left
+
+foresight: myopic            # one horizon, frozen: the workflow's way to say "existing fleet only"
+planning_horizons: [2025]
+
+existing_capacities:
+  freeze_first_horizon: true # 2025 = today's fleet and grid, dispatch only
+
+sector:
+  enabled: false
+  heating: false
+  transport: false
+  industry: false
+  agriculture: false
+  cluster_heat_buses: false
+
+atlite:
+  default_cutout: europe-2025-sarah3-era5 # from the PyPSA-Eur cutout archive
+
+electricity:
+  transmission_limit: v1.0   # no grid expansion
+
+transmission_projects:
+  enable: false              # planned lines are not part of the 2025 grid
+
+load:
+  supplement_synthetic: false # the synthetic series ends in 2023; ENTSO-E data covers 2025
+
+costs:
+  emission_prices:
+    enable: true
+    co2:
+      2025: 74               # EUR/t, average EU allowance price in 2025
+
+clustering:
+  cluster_network:
+    n_clusters: 125
+  focus_weights:             # share of the 125 nodes per country
+    DE: 0.800                # 100
+    FR: 0.032                # 4
+    PL: 0.024                # 3
+    NL: 0.024
+    AT: 0.024
+    CH: 0.024
+    CZ: 0.024
+    DK: 0.024                # two synchronous areas, so at least 2
+    BE: 0.016                # 2
+    LU: 0.008                # 1
+  temporal:
+    averaging: false         # hourly
+
+solving:
+  mem_mb: 8000
+  solver:
+    name: copt               # floating licence of the workshop, client.ini in ~/copt
+    options: copt-backcast
+  solver_options:
+    copt-backcast:
+      Threads: 4
+      LpMethod: 2            # barrier
+      Crossover: 1           # exact prices need a vertex solution
+    highs-backcast:          # free fallback, about ten times slower
+      solver: ipm
+      run_crossover: "on"
+      threads: 4
+
+# Read by rules/backcast.smk and scripts/backcast/*.py only.
+backcast:
+  horizon: 2025
+  weeks:                     # Monday of each week, local time (Europe/Berlin)
+  - "2025-01-06"
+  - "2025-06-23"
+  lead_in_days: 2            # solved before each week so storage levels are not arbitrary; not scored
+  timezone: Europe/Berlin
+  price_zone: [DE, LU]       # countries merged into one price zone in the market run
+  score_country: DE          # curtailment is counted for this country
+  curtailment_carriers: [onwind, offwind-ac, offwind-dc, offwind-float, solar, solar-hsat]
+  load_shedding_cost: 4000   # EUR/MWh; keeps every hour feasible
+  calibration: workshop/calibration.py # calibrate(n, variant, config), applied before each solve
+  observed_dir: data/backcast/observed
+  fleet_reference: data/backcast/fleet_2025_reference.csv
+  # GW per country and technology group (groups: scripts/backcast/common.py).
+  # Existing capacity is scaled to these totals; the model's spatial
+  # distribution is kept. Groups not listed stay as built.
+  # Values: mean of end-2024 and end-2025 from Energy-Charts
+  # (data/backcast/fleet_2025_reference.csv). Germany: every group except
+  # hydro and pumped storage, whose energy is calibrated separately in the
+  # model. Neighbours: only where the model is off by more than 15 % and 1 GW
+  # (not Danish onshore wind, where the reference is known to be too low).
+  capacity_targets:
+    DE: {solar: 109.5, onwind: 65.9, offwind: 9.5, lignite: 15.0, coal: 15.3, gas: 35.5, oil: 3.6, biomass: 9.0}
+    FR: {solar: 25.6, gas: 12.8, oil: 3.0}
+    NL: {solar: 29.3, gas: 18.4}
+    PL: {coal: 18.5, lignite: 7.0}
+    BE: {gas: 8.2, nuclear: 3.0}
+    CZ: {lignite: 7.1}
