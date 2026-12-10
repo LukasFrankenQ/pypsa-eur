@@ -111,7 +111,7 @@ prebuilt inputs. The result is
 `comparison.png` per week.
 
 One round (both weeks, both variants, scoring) takes under 2 minutes on 4
-CPUs and stays near 2 GB of memory, well below the 8 GB limit of a workspace.
+CPUs and stays near 2 GB of memory, well below the 15 GB limit of a workspace.
 A single solve takes about 25 seconds.
 
 To solve another week of 2025, ask for it by its Monday:
