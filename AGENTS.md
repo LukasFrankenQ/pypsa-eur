@@ -41,6 +41,12 @@ How the task is judged:
   already in the model. If a source mixes both, take only what is allowed, and
   tell the group when you have left something out.
 
+One known weak spot is the model's wind: offshore is far too high and onshore
+too peaky (BACKCAST.md, "A lead worth checking: wind availability"). Fixing it
+in `calibrate()` by adjusting `p_max_pu` and `p_nom` takes seconds per solve;
+changing turbines or smoothing in the workflow rebuilds the profiles from the
+weather data, about 15 minutes per change. Say so when wind comes up.
+
 Every figure you make uses the workshop plot style: before you write plotting
 code, read `.claude/skills/plot-style/SKILL.md` (code in `workshop/plotstyle/`).
 

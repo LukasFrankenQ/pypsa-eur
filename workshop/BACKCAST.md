@@ -159,6 +159,38 @@ fetches the deflators once from the IMF, which needs internet.
 Constraints of your own on the optimisation problem go into
 `data/custom_extra_functionality.py`.
 
+### A lead worth checking: wind availability
+
+Compared with measured German output over 2025 (September left out), the
+model's wind is off, and in windy hours by several GW (in the January week
+about 9 GW more wind on average than really ran, in June about 5 GW):
+
+- **Offshore is about 1.5 times too high:** capacity factor 0.48 in the model
+  against 0.32 measured. Three things in the input add up: about half of the
+  capacity sits at Baltic nodes although most farms are in the North Sea
+  (PyPSA-Eur spreads the national total by near-shore potential, not by where
+  the farms are); the turbine is a low-wind design (229 W/m²) that reaches
+  full output too early; and the flat wake factor (0.8855) misses the large
+  losses at moderate wind speeds in dense farm clusters.
+- **Onshore is right on average (0.18) but too peaky:** one turbine type at
+  the average wind speed of a weather cell gives about 78 % of capacity in
+  hours when the real fleet delivered 55 to 60 %, and slightly too little at
+  low wind.
+
+Some of this can be corrected in `calibrate()`, where availability is
+`n.generators_t.p_max_pu` and capacity is `n.generators.p_nom`: moving
+offshore capacity between nodes, or mapping the model's hourly capacity factor
+onto a curve fitted to measured output. That costs nothing beyond the normal
+solve and touches no weather data. Fixing the cause in the workflow instead
+(`renewable:` settings such as another turbine or `smooth: true`) rebuilds
+the profiles from the 7 GB weather file, about 15 minutes per change.
+
+Two cautions. Measured output is after curtailment, so a profile scaled down
+to it removes the curtailment the `grid` run is supposed to produce; only
+losses such as wakes, outages and cable losses belong in the profile. And
+measured output of the test week is off limits (see below), so leave
+September out of any fit.
+
 ### Outside data
 
 You may bring in any data from outside, for example fuel and CO2 prices,
