@@ -29,10 +29,10 @@ purpose. Finding out why is the work.
 
 ## In your workspace
 
-Everything is ready in `~/pypsa-eur`: the environment, the clustered network,
-wind, solar and hydro profiles of 2025, demand, power plants, the composed
-network of the whole year and the solved baseline of both training weeks.
-Open one right away:
+Everything is ready in `~/pypsa-eur`: the environment, the raw data the
+workflow reads (2025 weather included), the clustered network, wind, solar
+and hydro profiles of 2025, demand, power plants and the solved baseline of
+both training weeks. Open one right away:
 
 ```python
 import pypsa
@@ -99,27 +99,24 @@ These files are for scoring. Do not use them as model input.
 ## Running the model
 
 ```bash
-pixi run snakemake backcast_all -c4 \
-  --configfile config/config.backcast.yaml \
-  --allowed-rules adjust_fleet solve_week backcast_metrics backcast_all
+pixi run snakemake backcast_all -c4 --configfile config/config.backcast.yaml
 ```
 
-Put the target first: `--configfile` and `--allowed-rules` take several values
-and would swallow it. `--allowed-rules` keeps Snakemake from rebuilding the
-prebuilt inputs. The result is
+Put the target first: `--configfile` takes several values and would swallow
+it. Snakemake reruns only what your change affects. The result is
 `results/de-backcast-2025/backcast/metrics_summary.csv` and one
 `comparison.png` per week.
 
 One round (both weeks, both variants, scoring) takes under 2 minutes on 4
 CPUs and stays near 2 GB of memory, well below the 8 GB limit of a workspace.
-A single solve takes about 25 seconds.
+A single solve takes about 25 seconds. The very first round in a new
+workspace also composes the year once and takes about 2.5 minutes.
 
 To solve another week of 2025, ask for it by its Monday:
 
 ```bash
 pixi run snakemake results/de-backcast-2025/backcast/weeks/2025-03-10/predictions.csv -c4 \
-  --configfile config/config.backcast.yaml \
-  --allowed-rules adjust_fleet solve_week backcast_metrics
+  --configfile config/config.backcast.yaml
 ```
 
 Without an observed file, the predictions are written and the scores stay
@@ -138,11 +135,22 @@ week of 2025.
 your own config file listed after it). Reruns `adjust_fleet` and the solves.
 
 **3. The workflow itself**, for changes that happen before the network is
-composed (fuel prices in the cost data, how plants or renewables are placed,
-line ratings, the number of nodes). Add the rules you need to
-`--allowed-rules`, for example `process_cost_data compose_network`; composing
-the year takes about a minute. Changes to clustering or to the weather
-profiles rebuild more and take about 15 minutes.
+composed: fuel prices in the cost data, how plants or renewables are placed,
+line ratings, demand, the number of nodes. All raw data is in the workspace,
+so the same command works; Snakemake rebuilds what the change touches.
+
+| Change | Steps rerun | Time |
+|---|---|---|
+| Cost data (`costs:`), plant settings (`conventional:`) | 9 to 10 | about 3 minutes |
+| Monthly fuel prices (`conventional: dynamic_fuel_price: true`) | 10 | about 3 minutes |
+| Wind or solar settings (`renewable:`) | 13 | up to 15 minutes |
+| Demand (`load:`), node count (`clustering:`), grid (`lines:`) | 28 to 31 | about 15 minutes |
+
+For the longer ones use `-c2` instead of `-c4`, to stay within the memory of
+a workspace. The monthly fuel prices come from the World Bank's commodity
+price table (in `data/`); PyPSA-Eur converts them to euros of 2020 and
+smooths them over 6 months (`conventional: fuel_price_rolling_window`), and
+fetches the deflators once from the IMF, which needs internet.
 
 Constraints of your own on the optimisation problem go into
 `data/custom_extra_functionality.py`.
@@ -225,31 +233,32 @@ price is zero, the solver is free in which plant it curtails.
 
 ## Setting up outside a workspace
 
-Check out this branch, unpack the prebuilt archive you got from the organisers
-in the repository root, install the environment, and tell Snakemake once that
-the unpacked files are current (a fresh checkout otherwise looks newer than
-they are, and the first run would redo the baseline):
+Check out this branch, unpack the two archives you got from the organisers in
+the repository root, install the environment, and tell Snakemake once that
+the unpacked files up to the composed network are current (a fresh checkout
+otherwise looks newer than they are, and the first run would rebuild
+everything):
 
 ```bash
 tar --zstd -xf europe-de-backcast-2025-prebuilt-2026-12-09.tar.zst
+tar --zstd -xf europe-de-backcast-2025-raw-data-2026-12-10.tar.zst
 pixi install
-pixi run snakemake backcast_all --touch -c1 \
-  --configfile config/config.backcast.yaml \
-  --allowed-rules process_cost_data compose_network adjust_fleet solve_week backcast_metrics backcast_all
+pixi run snakemake backcast_all --touch --omit-from compose_network -c1 \
+  --configfile config/config.backcast.yaml
 ```
+
+The first round then composes the year and solves both training weeks with
+the code you checked out (about 2.5 minutes).
 
 The solver COPT needs the licence file `client.ini` from the organisers in
 `~/copt`.
 
 ## Rebuilding the inputs
 
-Not needed for the task. The full build from the raw data takes about 15
-minutes (it ran here inside a 12 GB memory limit) and needs the 2025 cutout (7 GB) in
-`data/cutout/archive/v1.0/`:
-
-```bash
-pixi run snakemake backcast_all -c4 --configfile config/config.backcast.yaml
-```
+Not needed for the task: a change early in the workflow rebuilds what it
+affects by itself (see "Where to make your changes"). A full build from the
+raw data takes about 15 minutes; it ran here inside a 12 GB memory limit, so
+in a workspace use `-c2` for rebuilds of that size.
 
 The free solver HiGHS works too (`solving: solver: {name: highs, options:
 highs-backcast}`), at about 3 minutes per solve.
