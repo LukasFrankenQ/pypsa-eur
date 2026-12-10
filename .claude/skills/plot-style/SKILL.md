@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Workshop plot style
 
-Every figure the group makes uses this style, so the four roles' figures fit together in the final
+Every figure the group makes uses this style, so all groups' figures fit together in the final
 presentation. The code is in `workshop/plotstyle/`:
 
 | File | Role |
@@ -58,10 +58,10 @@ so they draw with the same colours.
 4. **Fixed colours per technology group** (`st.GROUPS`, stacking order bottom to top): nuclear pink
    `#CC79A7`, lignite `#6e6e6e`, coal `#222222`, gas `#9e9e9e` (OCGT `#cfcfcf` where gas is split), oil
    `#E69F00`, biomass `#009E73`, hydro `#0072B2`, offshore wind `#1B3F73`, onshore wind `#56B4E9`, solar
-   `#F0E442`, storage `#7E6BB0`, **Brazil cable `#D55E00`**, other `#d4d4d4`. A colour always means the same
-   technology, in every chart and every role. Never invent a new colour for a carrier: map it with
-   `st.group()` / `st.color()`. Give the Brazil cable a carrier whose name contains "Brazil" so it gets its
-   colour. A reference or "without the cable" series is neutral grey `#c4c4c4` (`st.NEUTRAL`).
+   `#F0E442`, storage `#7E6BB0`, other `#d4d4d4`. A colour always means the same technology, in every
+   chart and every group. Never invent a new colour for a carrier: map it with `st.group()` / `st.color()`.
+   A reference series (e.g. the baseline in a before/after chart) is neutral grey `#c4c4c4` (`st.NEUTRAL`).
+   Model against observed, as in the scoring plots: observed in ink `#222222`, model in blue `#0072B2`.
 5. **Plot by group, not by carrier.** `st.by_group()` folds PyPSA-Eur's ~25 carriers (codes or the nice names `n.statistics` returns) into the
    groups above and drops AC/DC grid flows; a
    chart shows at most about eight. Split a group into carriers only when that split is the point of the chart.

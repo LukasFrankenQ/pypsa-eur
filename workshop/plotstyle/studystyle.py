@@ -51,7 +51,6 @@ GROUPS = {
     "Onshore wind": SKY,
     "Solar": YELLOW,
     "Storage": STORAGE,
-    "Brazil cable": VERMILLION,  # the study's subject: the only red-orange in any chart
     "Other": "#d4d4d4",
 }
 
@@ -78,8 +77,6 @@ _LOWER = {k.lower(): v for k, v in {**CARRIER_GROUP, **{g: g for g in GROUPS}}.i
 def group(carrier):
     """The technology group of a PyPSA-Eur carrier code or nice name ("onwind" and "Onshore Wind" alike)."""
     lc = str(carrier).lower()
-    if "brazil" in lc:
-        return "Brazil cable"
     if lc in _LOWER:
         return _LOWER[lc]
     for prefix, g in [("offwind", "Offshore wind"), ("offshore wind", "Offshore wind"),
@@ -102,7 +99,7 @@ def set_carrier_colors(n):
     return n
 
 
-TRANSMISSION = {"AC", "DC"}  # grid flows, not generation: by_group drops them (the Brazil cable is kept)
+TRANSMISSION = {"AC", "DC"}  # grid flows, not generation: by_group drops them
 
 
 def by_group(df, axis=0):

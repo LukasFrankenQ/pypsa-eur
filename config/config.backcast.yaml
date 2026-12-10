@@ -95,6 +95,7 @@ backcast:
   weeks:                     # Monday of each week, local time (Europe/Berlin)
   - "2025-01-06"
   - "2025-06-23"
+  test_week: "2025-09-15"    # predicted by every group and handed in; observed data only with the organisers
   lead_in_days: 2            # solved before each week so storage levels are not arbitrary; not scored
   timezone: Europe/Berlin
   price_zone: [DE, LU]       # countries merged into one price zone in the market run

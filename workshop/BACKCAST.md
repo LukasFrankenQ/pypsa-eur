@@ -22,7 +22,9 @@ Germany in 2025:
    operators** because of grid congestion.
 
 You tune on two training weeks, 6 to 12 January and 23 to 29 June 2025. At the
-end, your code is run on a third week that you have not seen.
+end, you run your model on the test week, 15 to 21 September 2025, and hand in
+its price and curtailment (see "Handing in"). The observed data of the test
+week stays with the organisers, who score what you hand in.
 
 The baseline is PyPSA-Eur with its default assumptions and scores poorly, on
 purpose. Finding out why is the work.
@@ -94,7 +96,9 @@ to see what is wrong. The lead-in days are not scored.
   (about a third of all curtailment in 2025) is not in it, and the model has
   no distribution grid either.
 
-These files are for scoring. Do not use them as model input.
+These files are for scoring. Feeding them into the model, or tuning numbers
+until they match them, fits the model to these two weeks and usually makes it
+worse on the test week.
 
 ## Running the model
 
@@ -128,8 +132,8 @@ empty.
 `calibrate(n, variant, config)` gets the network of one week right before it
 is solved. Change `n` in place: costs, capacities, availabilities, line
 limits, new components. Snakemake reruns the solves when the file changes.
-This file is what is run on the test week, so write changes that hold for any
-week of 2025.
+Your test-week predictions are made with it too, so write changes that hold
+for any week of 2025.
 
 **2. The capacity targets** in `backcast: capacity_targets` of the config (or
 your own config file listed after it). Reruns `adjust_fleet` and the solves.
@@ -154,6 +158,33 @@ fetches the deflators once from the IMF, which needs internet.
 
 Constraints of your own on the optimisation problem go into
 `data/custom_extra_functionality.py`.
+
+### Outside data
+
+You may bring in any data from outside, for example fuel and CO2 prices,
+plant availability, or the trade limits of flow-based market coupling (JAO
+Publication Tool). The one exception: no observed outcomes of the test week,
+15 to 21 September 2025. That rules out prices of any bidding zone,
+redispatch and curtailment, generation per plant or technology, cross-border
+flows and net positions for those days, and weekly or monthly figures that
+include them. What was known before the day-ahead auction (fuel and CO2
+prices, capacities, announced outages, trade limits) is fine for any week.
+
+## Handing in
+
+When your model is final, solve the test week and write the file to hand in:
+
+```bash
+pixi run snakemake backcast_test -c4 --configfile config/config.backcast.yaml
+```
+
+Add your own config files after `config/config.backcast.yaml` if you use
+any. This solves 13 to 21 September (two lead-in days) in both variants and
+writes `workshop/submission/2025-09-15.csv`: 168 hours, UTC, with
+`price_eur_mwh` and `curtailment_mw`, the same columns as the observed files.
+Send it to the organisers with the names of your group, either committed and
+pushed on your branch or by email. Its scores are not shown to you; the
+plot `comparison.png` of the test week has the model lines only.
 
 ## What the baseline assumes
 

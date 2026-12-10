@@ -9,9 +9,10 @@ and for both variants, after the week has been cut out of the 2025 network and
 before it is solved. Change the network ``n`` in place. The baseline does
 nothing here.
 
-The same function is run on the held-back test week at the end of the
-workshop, so write changes that hold for any week of 2025: no dates, no
-observed prices or curtailment as inputs.
+Your predictions for the test week (15 to 21 September 2025) are made with
+this function too, so write changes that hold for any week of 2025. Changes
+tuned to the observed prices or curtailment of the two training weeks fit
+those weeks and not the test week.
 
 Changes that need the full workflow (for example another number of nodes) go
 into a config file instead; see workshop/BACKCAST.md.

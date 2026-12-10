@@ -10,6 +10,7 @@
 #   composed_2025.nc --adjust_fleet--> backcast_2025.nc
 #     --solve_week--> weeks/{week}/solved_{grid,market}.nc
 #     --backcast_metrics--> weeks/{week}/{predictions,metrics}.csv, comparison.png
+#   test week --backcast_test--> workshop/submission/{test_week}.csv (handed in)
 #
 # What it is for and how to use it: workshop/BACKCAST.md
 
@@ -115,3 +116,22 @@ rule backcast_all:
         import pandas as pd
 
         pd.concat([pd.read_csv(fn) for fn in input]).to_csv(output.summary, index=False)
+
+
+rule backcast_test:
+    input:
+        BACKCAST_DIR + f"weeks/{BACKCAST['test_week']}/predictions.csv",
+    output:
+        f"workshop/submission/{BACKCAST['test_week']}.csv",
+    message:
+        "Writing the predictions of the test week for handing in"
+    run:
+        import pandas as pd
+
+        df = pd.read_csv(input[0], index_col="time_utc")
+        df = df[["price_model", "curtailment_model"]].rename(
+            columns={"price_model": "price_eur_mwh", "curtailment_model": "curtailment_mw"}
+        )
+        if len(df) != 168 or df.isna().any().any():
+            raise ValueError(f"Expected 168 complete hours, got {len(df)} rows.")
+        df.to_csv(output[0])

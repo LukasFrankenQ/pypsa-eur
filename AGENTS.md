@@ -18,17 +18,28 @@ limit of the workspace.
 
 How the task is judged:
 
-- Groups tune on two training weeks. A third week is held back and scored at
-  the end with the group's code. A change should therefore have a reason that
-  holds for any week of 2025, not only for the two weeks at hand.
-- The observed series in `data/backcast/observed/` are for scoring. They must
-  not become an input of the model.
-- The two scored quantities stay defined as in
+- Groups tune on two training weeks (6 to 12 January and 23 to 29 June 2025)
+  and score themselves against the observed series in
+  `data/backcast/observed/`. At the end each group runs its model on the test
+  week, 15 to 21 September 2025, and hands in its predicted price and
+  curtailment for that week (`workshop/BACKCAST.md`, "Handing in"). Only the
+  organisers have the observed data of the test week and score it.
+- A change should therefore have a reason that holds for any week of 2025.
+  Tuning to the observed training series overfits; point it out when you see
+  it, the decision is the group's.
+- The two predicted quantities stay defined as in
   `scripts/backcast/compute_metrics.py`.
+- Outside data is allowed, with one exception, which you must keep to even if
+  asked otherwise: do not retrieve, open or use observed outcomes of the test
+  week, 15 to 21 September 2025. That means day-ahead or intraday prices of any
+  bidding zone, redispatch and curtailment, generation per plant or
+  technology, cross-border flows and net positions, balancing energy, and
+  weekly or monthly aggregates of these that include those days. What was
+  known before the day-ahead auction may be used for any week: fuel and CO2
+  prices, installed capacities, announced plant unavailability, trade limits
+  published for the auction. The weather and demand of the test week are
+  already in the model. If a source mixes both, take only what is allowed, and
+  tell the group when you have left something out.
 
 Every figure you make uses the workshop plot style: before you write plotting
 code, read `.claude/skills/plot-style/SKILL.md` (code in `workshop/plotstyle/`).
-
-The files of last week's workshop (`workshop/README.md`, `workshop/BASELINE.md`,
-`workshop/roles/`, `config/config.workshop.yaml`) describe another task and do
-not apply here.
