@@ -43,3 +43,13 @@ How the task is judged:
 
 Every figure you make uses the workshop plot style: before you write plotting
 code, read `.claude/skills/plot-style/SKILL.md` (code in `workshop/plotstyle/`).
+
+## Git
+
+The group shares one repository, `origin`, set up with push access. Everyone
+works on `main`. Before every push, run `git pull --rebase` and resolve
+conflicts. Commit small and often, with messages that say what changed and
+why. Never force-push, and never rewrite history that is already pushed. Run
+one agent at a time in this workspace. If the person you work for gives you
+their name and email, set them with `git config --global user.name` and
+`git config --global user.email`.

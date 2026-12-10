@@ -112,7 +112,7 @@ it. Snakemake reruns only what your change affects. The result is
 `comparison.png` per week.
 
 One round (both weeks, both variants, scoring) takes under 2 minutes on 4
-CPUs and stays near 2 GB of memory, well below the 8 GB limit of a workspace.
+CPUs and stays near 2 GB of memory, well below the 15 GB limit of a workspace.
 A single solve takes about 25 seconds. The very first round in a new
 workspace also composes the year once and takes about 2.5 minutes.
 
@@ -183,7 +183,7 @@ any. This solves 13 to 21 September (two lead-in days) in both variants and
 writes `workshop/submission/2025-09-15.csv`: 168 hours, UTC, with
 `price_eur_mwh` and `curtailment_mw`, the same columns as the observed files.
 Send it to the organisers with the names of your group, either committed and
-pushed on your branch or by email. Its scores are not shown to you; the
+pushed to your group's repository or by email. Its scores are not shown to you; the
 plot `comparison.png` of the test week has the model lines only.
 
 ## What the baseline assumes
@@ -288,8 +288,8 @@ The solver COPT needs the licence file `client.ini` from the organisers in
 
 Not needed for the task: a change early in the workflow rebuilds what it
 affects by itself (see "Where to make your changes"). A full build from the
-raw data takes about 15 minutes; it ran here inside a 12 GB memory limit, so
-in a workspace use `-c2` for rebuilds of that size.
+raw data takes about 15 minutes; it ran here inside a 12 GB memory limit,
+below the 15 GB of a workspace.
 
 The free solver HiGHS works too (`solving: solver: {name: highs, options:
 highs-backcast}`), at about 3 minutes per solve.
